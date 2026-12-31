@@ -74,6 +74,7 @@ def add_to_review(quiz: dict, selected: str, reason: Literal["わからない", 
   items.append({**quiz, "selected": selected, "reason": reason})
   save_review_list(items)
 
+@st.cache_resource
 def get_client() -> genai.Client:
   return genai.Client()
 
