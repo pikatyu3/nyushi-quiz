@@ -521,5 +521,5 @@ if st.session_state.nav_position == "下部（横並び）":
 st.session_state.chat_history.append(["assistant", reply])
 save_all_data()
 if st.session_state.nav_position == "下部（横並び）":
-st.divider()
-render_nav("bottom")
+  st.divider()
+  render_nav("bottom")
