@@ -170,11 +170,14 @@ def get_client() -> genai.Client:
 
 def generate_quiz(subject: str, recent_questions: list[str]) -> dict:
   if subject == "おまかせ":
-    trend_text = "5教科からランダムに1教科を選び、次の長野県傾向を反映する：\n" + "\n".join(
-        f"- {k}: {v}" for k, v in NAGANO_TRENDS.items()
+    trend_text = (
+        "5教科からランダムに1教科を選び、次の長野県傾向を反映する：\n"
+        + "\n".join(f"- {k}: {v}" for k, v in NAGANO_TRENDS.items())
     )
   else:
-    trend_text = f"教科は「{subject}」にし、次の傾向を反映する：{NAGANO_TRENDS[subject]}"
+    trend_text = (
+        f"教科は「{subject}」にし、次の傾向を反映する：{NAGANO_TRENDS[subject]}"
+    )
 
   avoid_text = ""
   if recent_questions:
@@ -312,4 +315,3 @@ if st.session_state.nav_position in ("上部（横並び）", "左サイドバ�
 
 review_items = st.session_state.review_items
 
-if st.session_state.page == "ホーム":
