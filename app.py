@@ -46,7 +46,8 @@ if "chat_history" not in st.session_state:
   st.session_state.chat_history = []
 
 if not st.session_state.storage_loaded:
-  raw = store.getItem(STORAGE_KEY, key="read_review")
+  raw = store.getItem(STORAGE_KEY)
+, key="read_review")
   if raw is not None:
     try:
       loaded = json.loads(raw) if isinstance(raw, str) else raw
