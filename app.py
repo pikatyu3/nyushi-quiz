@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 import streamlit as st
 from streamlit_local_storage import LocalStorage
 
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.5-flash-lite"
+
 UNKNOWN_OPTION = "わからない"
 STORAGE_KEY = "nyushi_review_data"
 
