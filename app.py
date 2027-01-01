@@ -690,9 +690,9 @@ with gear_col:
     st.divider()
     if "ai_name" not in st.session_state:
       st.session_state.ai_name = "AIの先生"
-    st.session_state["ai_name_input"] = st.session_state.ai_name
+        if "ai_name_input" not in st.session_state:
+      st.session_state["ai_name_input"] = st.session_state.ai_name
 
-    st.session_state["ai_name_input"] = st.session_state.ai_name
     chosen_name = (
         st.text_input("AIの名前", key="ai_name_input", max_chars=20).strip()
         or "AIの先生"
