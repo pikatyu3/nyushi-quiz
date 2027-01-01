@@ -674,7 +674,7 @@ header_col, gear_col = st.columns([8, 1])
 with header_col:
   st.title("高校入試 AIクイズ（長野県対応）")
 with gear_col:
-  with st.popover("⚙️"):
+   with st.popover("⚙️"):
     st.write("**メニューを置く場所**")
     chosen_pos = st.radio(
         "配置を選択",
@@ -687,14 +687,23 @@ with gear_col:
         "答え合わせ後にAIの解説を表示する",
         value=st.session_state.show_explanation,
     )
+    st.divider()
+    st.session_state["ai_name_input"] = st.session_state.ai_name
+    chosen_name = (
+        st.text_input("AIの名前", key="ai_name_input", max_chars=20).strip()
+        or "AIの先生"
+    )
     if (
         chosen_pos != st.session_state.nav_position
         or chosen_expl != st.session_state.show_explanation
+        or chosen_name != st.session_state.ai_name
     ):
       st.session_state.nav_position = chosen_pos
       st.session_state.show_explanation = chosen_expl
+      st.session_state.ai_name = chosen_name
       save_all_data()
       st.rerun()
+
 
 show_nav = st.session_state.page != "クイズ出題"
 if show_nav and st.session_state.nav_position in ("上部（横並び）", "左サイドバー"):
