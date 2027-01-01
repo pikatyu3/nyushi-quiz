@@ -133,6 +133,8 @@ if "nav_position" not in st.session_state:
   st.session_state.nav_position = NAV_POSITIONS[0]
 if "show_explanation" not in st.session_state:
   st.session_state.show_explanation = True
+if "ai_name" not in st.session_state:
+  st.session_state.ai_name = "AIの先生"
 if "save_seq" not in st.session_state:
   st.session_state.save_seq = 0
 if "page" not in st.session_state:
@@ -181,7 +183,10 @@ if not st.session_state.storage_loaded:
       st.session_state.nav_position = saved["nav_position"]
     if isinstance(saved.get("show_explanation"), bool):
       st.session_state.show_explanation = saved["show_explanation"]
-    st.session_state.storage_loaded = True
+    if isinstance(saved.get("ai_name"), str) and saved["ai_name"].strip():
+      st.session_state.ai_name = saved["ai_name"].strip()
+      st.session_state["ai_name_input"] = st.session_state.ai_name
+st.session_state.storage_loaded = True
   else:
     for old_key in OLD_KEYS:
       old_data = parse_json_value(store.getItem(old_key))
@@ -466,7 +471,8 @@ def save_all_data() -> None:
       "chat_history": st.session_state.chat_history,
       "nav_position": st.session_state.nav_position,
       "show_explanation": st.session_state.show_explanation,
-  }
+      "ai_name": st.session_state.ai_name,
+}
   store.setItem(
       STORAGE_KEY,
       json.dumps(payload, ensure_ascii=False),
