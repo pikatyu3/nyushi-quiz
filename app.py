@@ -553,15 +553,23 @@ def analyze_weakness(items: list[dict]) -> dict:
       "長野県の入試傾向も踏まえて、苦手な単元と具体的な直し方をわかりやすく助言してください。\n"
       f"{json.dumps(summary, ensure_ascii=False)}"
   )
-  response = get_client().models.generate_content(
-      model=MODEL_NAME,
-      contents=prompt,
-      config=types.GenerateContentConfig(
-          response_mime_type="application/json",
-          response_schema=WeaknessReport,
-      ),
-  )
-  return WeaknessReport.model_validate_json(response.text).model_dump()
+  last_err = None
+  for attempt in range(3):
+    try:
+      response = get_client().models.generate_content(
+          model=MODEL_NAME,
+          contents=prompt,
+          config=types.GenerateContentConfig(
+              response_mime_type="application/json",
+              response_schema=WeaknessReport,
+          ),
+      )
+      return WeaknessReport.model_validate_json(response.text).model_dump()
+    except Exception as e:
+      last_err = e
+      if attempt < 2:
+        time.sleep(1.5 * (attempt + 1))
+  raise last_err
 
 
 def ask_ai_tutor(
@@ -587,11 +595,20 @@ def ask_ai_tutor(
   contents = [prompt]
   if image_bytes and image_mime:
     contents.append(types.Part.from_bytes(data=image_bytes, mime_type=image_mime))
-  response = get_client().models.generate_content(
-      model=MODEL_NAME,
-      contents=contents,
-  )
-  return response.text
+    last_err = None
+  for attempt in range(3):
+    try:
+      response = get_client().models.generate_content(
+          model=MODEL_NAME,
+          contents=contents,
+      )
+      return response.text
+    except Exception as e:
+      last_err = e
+      if attempt < 2:
+        time.sleep(1.5 * (attempt + 1))
+  raise last_err
+
 
 
 def load_next_question() -> None:
