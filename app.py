@@ -503,14 +503,6 @@ elif st.session_state.page == "AI質問":
   else:
     st.caption("問題を指定せずに、中学3年間の勉強について何でも質問できます。")
 
-  uploaded_img = st.file_uploader(
-      "ノートや問題の画像を添付（任意）",
-      type=["png", "jpg", "jpeg", "webp"],
-      key="ai_question_image",
-  )
-  if uploaded_img is not None:
-    st.image(uploaded_img, caption="送信する画像", width=280)
-
   if st.session_state.chat_history and st.button("チャット履歴を消す"):
     st.session_state.chat_history = []
     save_all_data()
@@ -520,29 +512,35 @@ elif st.session_state.page == "AI質問":
     with st.chat_message(role):
       st.write(text)
 
- 
+  submission = st.chat_input(
+      "どこがわからなかったか入力してください",
+      accept_file=True,
+      file_type=["png", "jpg", "jpeg", "webp"],
+  )
+  if submission:
+    files = submission.files
+    uploaded_img = files[0] if files else None
+    user_msg = submission.text.strip()
+    if not user_msg and uploaded_img is not None:
+      user_msg = "この画像の問題をわかりやすく解説してください。"
 
-  for role, text in st.session_state.chat_history:
-    with st.chat_message(role):
-      st.write(text)
+    if user_msg:
+      img_bytes = uploaded_img.getvalue() if uploaded_img is not None else None
+      img_mime = uploaded_img.type if uploaded_img is not None else None
+      display_msg = f"[画像あり] {user_msg}" if img_bytes else user_msg
 
-  user_msg = st.chat_input("どこがわからなかったか入力してください")
-  if user_msg:
-    img_bytes = uploaded_img.getvalue() if uploaded_img is not None else None
-    img_mime = uploaded_img.type if uploaded_img is not None else None
-    display_msg = f"[画像あり] {user_msg}" if img_bytes else user_msg
+      st.session_state.chat_history.append(["user", display_msg])
+      with st.chat_message("user"):
+        if img_bytes:
+          st.image(img_bytes, width=240)
+        st.write(user_msg)
+      with st.chat_message("assistant"):
+        with st.spinner("回答を作成中..."):
+          reply = ask_ai_tutor(user_msg, active_quiz, img_bytes, img_mime)
+          st.write(reply)
+      st.session_state.chat_history.append(["assistant", reply])
+      save_all_data()
 
-    st.session_state.chat_history.append(["user", display_msg])
-    with st.chat_message("user"):
-      if img_bytes:
-        st.image(img_bytes, width=240)
-      st.write(user_msg)
-    with st.chat_message("assistant"):
-      with st.spinner("回答を作成中..."):
-        reply = ask_ai_tutor(user_msg, active_quiz, img_bytes, img_mime)
-        st.write(reply)
-    st.session_state.chat_history.append(["assistant", reply])
-    save_all_data()
 
 
 if st.session_state.nav_position == "下部（横並び）":
