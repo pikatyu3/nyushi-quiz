@@ -931,8 +931,8 @@ elif st.session_state.page == "復習リスト":
         st.rerun()
 
 elif st.session_state.page == "AI質問":
-    st.subheader(f"{st.session_state.ai_name}に質問する")
-    active_quiz = st.session_state.current_quiz
+  st.subheader(f"{st.session_state.ai_name}に質問する")
+  active_quiz = st.session_state.current_quiz
   if active_quiz:
     st.caption(
         f"質問中の問題：[{active_quiz['subject']} / {active_quiz['unit']}] {active_quiz['question']}"
@@ -962,12 +962,10 @@ elif st.session_state.page == "AI質問":
     if not user_msg and uploaded_img is not None:
       user_msg = "この画像の問題をわかりやすく解説してください。"
 
-    
     if user_msg:
       new_name = extract_new_ai_name(user_msg)
       if new_name:
         st.session_state.ai_name = new_name
-        st.session_state["ai_name_input"] = new_name
         reply = f"わかったよ！これからは「{new_name}」って呼んでね。設定画面の名前も変えておいたよ。"
         st.session_state.chat_history.append(["user", user_msg])
         st.session_state.chat_history.append(["assistant", reply])
