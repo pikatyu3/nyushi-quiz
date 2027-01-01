@@ -186,7 +186,7 @@ if not st.session_state.storage_loaded:
     if isinstance(saved.get("ai_name"), str) and saved["ai_name"].strip():
       st.session_state.ai_name = saved["ai_name"].strip()
       st.session_state["ai_name_input"] = st.session_state.ai_name
-st.session_state.storage_loaded = True
+    st.session_state.storage_loaded = True
   else:
     for old_key in OLD_KEYS:
       old_data = parse_json_value(store.getItem(old_key))
