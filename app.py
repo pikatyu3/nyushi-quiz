@@ -520,25 +520,7 @@ elif st.session_state.page == "AI質問":
     with st.chat_message(role):
       st.write(text)
 
-  user_msg = st.chat_input("どこがわからなかったか入力してください")
-  if user_msg:
-    img_bytes = uploaded_img.getvalue() if uploaded_img is not None else None
-    img_mime = uploaded_img.type if uploaded_img is not None else None
-    display_msg = f"[画像あり] {user_msg}" if img_bytes else user_msg
-
-    st.session_state.chat_history.append(["user", display_msg])
-    with st.chat_message("user"):
-      if img_bytes:
-        st.image(img_bytes, width=240)
-      st.write(user_msg)
-    with st.chat_message("assistant"):
-      with st.spinner("回答を作成中..."):
-        reply = ask_ai_tutor(user_msg, active_quiz, img_bytes, img_mime)
-        st.write(reply)
-    st.session_state.chat_history.append(["assistant", reply])
-    save_all_data()
-
-    st.rerun()
+ 
 
   for role, text in st.session_state.chat_history:
     with st.chat_message(role):
