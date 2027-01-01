@@ -608,3 +608,318 @@ def render_nav(location_tag: str) -> None:
   )
   if st.session_state.nav_position == "左サイドバー":
     with st.sidebar:
+              st.subheader("メニュー")
+      for name in pages:
+        btn_type = "primary" if active_tab == name else "secondary"
+        if st.button(
+            name,
+            key=f"nav_{location_tag}_{name}",
+            type=btn_type,
+            use_container_width=True,
+        ):
+          st.session_state.page = name
+          st.rerun()
+  else:
+    cols = st.columns(4)
+    for col, name in zip(cols, pages):
+      btn_type = "primary" if active_tab == name else "secondary"
+      if col.button(
+          name,
+          key=f"nav_{location_tag}_{name}",
+          type=btn_type,
+          use_container_width=True,
+      ):
+        st.session_state.page = name
+        st.rerun()
+
+
+header_col, gear_col = st.columns([8, 1])
+with header_col:
+  st.title("高校入試 AIクイズ（長野県対応）")
+with gear_col:
+  with st.popover("⚙️"):
+    st.write("**メニューを置く場所**")
+    chosen_pos = st.radio(
+        "配置を選択",
+        NAV_POSITIONS,
+        index=NAV_POSITIONS.index(st.session_state.nav_position),
+        label_visibility="collapsed",
+    )
+    st.divider()
+    chosen_expl = st.toggle(
+        "答え合わせ後にAIの解説を表示する",
+        value=st.session_state.show_explanation,
+    )
+    if (
+        chosen_pos != st.session_state.nav_position
+        or chosen_expl != st.session_state.show_explanation
+    ):
+      st.session_state.nav_position = chosen_pos
+      st.session_state.show_explanation = chosen_expl
+      save_all_data()
+      st.rerun()
+
+show_nav = st.session_state.page != "クイズ出題"
+if show_nav and st.session_state.nav_position in ("上部（横並び）", "左サイドバー"):
+  render_nav("top")
+  if st.session_state.nav_position == "上部（横並び）":
+    st.divider()
+
+review_items = st.session_state.review_items
+
+if st.session_state.page == "ホーム":
+  st.subheader("学習状況")
+  st.metric("復習リストの問題数", f"{len(review_items)} 問")
+
+  col1, col2 = st.columns(2)
+  if col1.button("新しい問題に挑戦する", type="primary", use_container_width=True):
+    st.session_state.page = "クイズ"
+    st.rerun()
+  if col2.button("できなかった問題を見る", use_container_width=True):
+    st.session_state.page = "復習リスト"
+    st.rerun()
+
+  st.subheader("AIによる弱点分析と直し方")
+  if not review_items:
+    st.info("まだ復習リストが空です。クイズで間違えるか「わからない」を選ぶと分析できます。")
+  else:
+    if st.button("弱点単元と改善アドバイスを表示"):
+      with st.spinner("AIが苦手な単元を分析しています..."):
+        st.session_state.report_data = analyze_weakness(review_items)
+        save_all_data()
+
+    if st.session_state.report_data:
+      st.write("**特に弱い単元**")
+      for unit in st.session_state.report_data.get("weak_units", []):
+        st.write(f"- {unit}")
+      st.write("**直し方のアドバイス**")
+      st.write(st.session_state.report_data.get("advice", ""))
+      if st.button("弱点分析レポートを消す"):
+        st.session_state.report_data = None
+        save_all_data()
+        st.rerun()
+
+elif st.session_state.page == "クイズ":
+  st.subheader("出題する教科と単元を選ぶ")
+  is_omakase = st.checkbox("おまかせ（5教科・全単元からランダム）", value=True)
+
+  selected_targets: list[tuple[str, str]] = []
+  if not is_omakase:
+    selected_subjects = st.multiselect(
+        "出題する教科（複数選択できます）",
+        SUBJECT_LIST,
+        default=["数学"],
+    )
+    for subj in selected_subjects:
+      with st.expander(f"{subj}の単元を選ぶ", expanded=True):
+        chosen_units = st.multiselect(
+            f"{subj}の単元（未選択なら全単元）",
+            SUBJECT_UNITS[subj],
+            default=SUBJECT_UNITS[subj],
+            key=f"units_{subj}",
+        )
+        unit_pool = chosen_units if chosen_units else SUBJECT_UNITS[subj]
+        for u in unit_pool:
+          selected_targets.append((subj, u))
+  else:
+    for subj, units in SUBJECT_UNITS.items():
+      for u in units:
+        selected_targets.append((subj, u))
+
+  st.write("**問題数を選ぶ**")
+  count_choice = st.radio(
+      "問題数",
+      ["10問", "20問", "30問", "40問", "50問", "カスタム"],
+      horizontal=False,
+      label_visibility="collapsed",
+  )
+  if count_choice == "カスタム":
+    total_questions = int(
+        st.number_input("やりたい問題数を入力", min_value=1, max_value=200, value=15, step=1)
+    )
+  else:
+    total_questions = int(count_choice.replace("問", ""))
+
+  can_start = is_omakase or len(selected_targets) > 0
+  if not can_start:
+    st.warning("教科を1つ以上選んでください。")
+
+  if st.button(
+      f"{total_questions}問の連続クイズを始める",
+      type="primary",
+      disabled=not can_start,
+      use_container_width=True,
+  ):
+    st.session_state.session_targets = selected_targets
+    st.session_state.session_total = total_questions
+    st.session_state.session_index = 1
+    st.session_state.session_correct = 0
+    st.session_state.session_finished = False
+    st.session_state.asked_questions = []
+    st.session_state.page = "クイズ出題"
+    load_next_question()
+    st.rerun()
+
+elif st.session_state.page == "クイズ出題":
+  if st.session_state.session_finished:
+    st.success(
+        f"連続クイズ完了！ {st.session_state.session_total}問中 "
+        f"{st.session_state.session_correct}問 正解でした。"
+    )
+    end_col1, end_col2 = st.columns(2)
+    if end_col1.button("設定に戻ってもう一度やる", type="primary", use_container_width=True):
+      st.session_state.page = "クイズ"
+      st.rerun()
+    if end_col2.button("復習リストを見る", use_container_width=True):
+      st.session_state.page = "復習リスト"
+      st.rerun()
+  else:
+    q_num = st.session_state.session_index
+    q_total = st.session_state.session_total
+    st.progress(
+        q_num / q_total,
+        text=f"第 {q_num} 問 / 全 {q_total} 問（現在の正解数：{st.session_state.session_correct}）",
+    )
+
+    quiz = st.session_state.current_quiz
+    if quiz:
+      st.caption(f"長野県入試対策 ｜ {quiz['subject']} ｜ 単元：{quiz['unit']}")
+      with st.container(border=True):
+        st.markdown(f"### {quiz['question']}")
+        render_quiz_diagram(quiz)
+
+      st.write("**選択肢を選んでください**")
+      for i, choice_text in enumerate(quiz["choices"]):
+        label = f"{CHOICE_LABELS[i]}.　{choice_text}"
+        if st.button(
+            label,
+            key=f"choice_{q_num}_{i}",
+            disabled=st.session_state.answered,
+            use_container_width=True,
+        ):
+          correct_idx = quiz["answer_index"]
+          correct_label = f"{CHOICE_LABELS[correct_idx]}. {quiz['choices'][correct_idx]}"
+          st.session_state.answered = True
+          st.session_state.selected_option = label
+          if i == correct_idx:
+            st.session_state.session_correct += 1
+            st.session_state.result_message = f"正解です！（{correct_label}）"
+          else:
+            add_to_review(quiz, label, "不正解")
+            st.session_state.result_message = (
+                f"不正解（復習リストに自動保存しました）。正解は「{correct_label}」です。"
+            )
+          st.rerun()
+
+      if st.button(
+          f"？　{UNKNOWN_OPTION}（復習リストへ入れる）",
+          key=f"choice_{q_num}_unknown",
+          disabled=st.session_state.answered,
+          use_container_width=True,
+      ):
+        correct_idx = quiz["answer_index"]
+        correct_label = f"{CHOICE_LABELS[correct_idx]}. {quiz['choices'][correct_idx]}"
+        st.session_state.answered = True
+        st.session_state.selected_option = UNKNOWN_OPTION
+        add_to_review(quiz, UNKNOWN_OPTION, "わからない")
+        st.session_state.result_message = (
+            f"復習リストに自動保存しました。正解は「{correct_label}」です。"
+        )
+        st.rerun()
+
+      if st.session_state.answered:
+        st.info(st.session_state.result_message)
+        if st.session_state.show_explanation:
+          st.write(f"**解説：** {quiz['explanation']}")
+        next_label = "次の問題へ" if q_num < q_total else "結果を見る"
+        if st.button(next_label, type="primary", use_container_width=True):
+          if q_num < q_total:
+            st.session_state.session_index += 1
+            load_next_question()
+          else:
+            st.session_state.session_finished = True
+          st.rerun()
+
+  st.divider()
+  if st.button("あきらめてホームに戻る", use_container_width=True):
+    st.session_state.current_quiz = None
+    st.session_state.answered = False
+    st.session_state.session_finished = False
+    st.session_state.page = "ホーム"
+    st.rerun()
+
+elif st.session_state.page == "復習リスト":
+  st.subheader(f"できなかった・わからなかった問題（{len(review_items)}問）")
+  if not review_items:
+    st.write("現在、復習リストに問題はありません。")
+  for idx, item in enumerate(review_items):
+    label = f"[{item['subject']} / {item['unit']}]（{item['reason']}）{item['question'][:28]}..."
+    with st.expander(label):
+      st.write(f"**問題：** {item['question']}")
+      render_quiz_diagram(item)
+      st.write(f"**あなたの回答：** {item['selected']}")
+      correct_idx = item["answer_index"]
+      st.write(f"**正解：** {CHOICE_LABELS[correct_idx]}. {item['choices'][correct_idx]}")
+      st.write(f"**解説：** {item['explanation']}")
+      btn_col1, btn_col2 = st.columns(2)
+      if btn_col1.button("この問題をAIに質問する", key=f"ask_{idx}"):
+        st.session_state.current_quiz = item
+        st.session_state.page = "AI質問"
+        st.rerun()
+      if btn_col2.button("覚えたのでリストから消す", key=f"del_{idx}"):
+        updated = list(review_items)
+        updated.pop(idx)
+        st.session_state.review_items = updated
+        save_all_data()
+        st.rerun()
+
+elif st.session_state.page == "AI質問":
+  st.subheader("AIの先生に質問する")
+  active_quiz = st.session_state.current_quiz
+  if active_quiz:
+    st.caption(
+        f"質問中の問題：[{active_quiz['subject']} / {active_quiz['unit']}] {active_quiz['question']}"
+    )
+    render_quiz_diagram(active_quiz)
+  else:
+    st.caption("問題を指定せずに、中学3年間の勉強について何でも質問できます。")
+
+  if st.session_state.chat_history and st.button("チャット履歴を消す"):
+    st.session_state.chat_history = []
+    save_all_data()
+    st.rerun()
+
+  for role, text in st.session_state.chat_history:
+    with st.chat_message(role):
+      st.write(text)
+
+  submission = st.chat_input(
+      "どこがわからなかったか入力してください",
+      accept_file=True,
+      file_type=["png", "jpg", "jpeg", "webp"],
+  )
+  if submission:
+    files = submission.files
+    uploaded_img = files[0] if files else None
+    user_msg = submission.text.strip()
+    if not user_msg and uploaded_img is not None:
+      user_msg = "この画像の問題をわかりやすく解説してください。"
+
+    if user_msg:
+      img_bytes = uploaded_img.getvalue() if uploaded_img is not None else None
+img_mime = uploaded_img.type if uploaded_img is not None else None
+display_msg = f"[画像あり] {user_msg}" if img_bytes else user_msg
+st.session_state.chat_history.append(["user", display_msg])
+with st.chat_message("user"):
+if img_bytes:
+st.image(img_bytes, width=240)
+st.write(user_msg)
+with st.chat_message("assistant"):
+with st.spinner("回答を作成中..."):
+reply = ask_ai_tutor(user_msg, active_quiz, img_bytes, img_mime)
+st.write(reply)
+st.session_state.chat_history.append(["assistant", reply])
+save_all_data()
+if show_nav and st.session_state.nav_position == "下部（横並び）":
+st.divider()
+render_nav("bottom")
