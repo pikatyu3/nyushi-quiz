@@ -415,8 +415,6 @@ def build_line_svg(data: dict) -> str:
 
 def render_quiz_diagram(quiz: dict) -> None:
   dtype = quiz.get("diagram_type", "none")
-  if dtype == "none":
-    return
   svg_markup = ""
   if dtype in ("boxplot", "bar", "line"):
     data = parse_json_value(quiz.get("diagram_json"))
@@ -443,12 +441,12 @@ def render_quiz_diagram(quiz: dict) -> None:
     svg_markup = svg_markup.replace('xmlns="http://w3.org"', f'xmlns="{ns}"')
     if "xmlns=" not in svg_markup:
       svg_markup = svg_markup.replace("<svg", f'<svg xmlns="{ns}"', 1)
-    b64 = base64.b64encode(svg_markup.encode("utf-8")).decode("ascii")
-    st.markdown(
-        f'<img src="data:image/svg+xml;base64,{b64}"'
-        ' style="width:100%;max-width:520px;border-radius:8px;background:#fff;margin:8px 0;"/>',
-        unsafe_allow_html=True,
-    )
+    st.image(svg_markup.encode("utf-8"), use_container_width=True)
+  elif "箱ひげ図" in str(quiz.get("question", "")) or "下の図" in str(
+      quiz.get("question", "")
+  ):
+    st.warning("この問題の図データが空でした。「あきらめてホームに戻る」か次の問題で再生成できます。")
+
 
 
 def save_all_data() -> None:
