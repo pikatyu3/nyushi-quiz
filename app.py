@@ -696,13 +696,12 @@ with gear_col:
     st.divider()
     if "ai_name" not in st.session_state:
       st.session_state.ai_name = "AIの先生"
-    if "ai_name_input" not in st.session_state:
-      st.session_state["ai_name_input"] = st.session_state.ai_name
-
-    chosen_name = (
-        st.text_input("AIの名前", key="ai_name_input", max_chars=20).strip()
-        or "AIの先生"
+    raw_name = st.text_input(
+        "AIの名前",
+        value=st.session_state.ai_name,
+        max_chars=20,
     )
+    chosen_name = raw_name.strip() or "AIの先生"
     if (
         chosen_pos != st.session_state.nav_position
         or chosen_expl != st.session_state.show_explanation
@@ -713,6 +712,7 @@ with gear_col:
       st.session_state.ai_name = chosen_name
       save_all_data()
       st.rerun()
+
 
 
 show_nav = st.session_state.page != "クイズ出題"
