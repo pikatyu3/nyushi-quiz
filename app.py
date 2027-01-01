@@ -2,6 +2,7 @@ import base64
 import html
 import json
 import random
+import re
 import time
 from typing import Literal
 from google import genai
@@ -472,6 +473,19 @@ def save_all_data() -> None:
       key=f"save_all_{st.session_state.save_seq}",
   )
   time.sleep(1.5)
+
+def extract_new_ai_name(text: str) -> str | None:
+  patterns = [
+      r"(?:あなたの)?名前を[「『\"']?([^」』\"'\n。！!？?]{1,20})[」』\"']?に(?:して|変えて|変更して)",
+      r"(?:今日から|これから)[「『\"']?([^」』\"'\n。！!？?]{1,20})[」』\"']?(?:って呼んでいい|と呼ぶね|って呼ぶね|になって)",
+  ]
+  for pat in patterns:
+    m = re.search(pat, text.strip())
+    if m:
+      candidate = m.group(1).strip()
+      if candidate:
+        return candidate[:20]
+    return None
 
 
 def add_to_review(
