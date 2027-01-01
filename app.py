@@ -412,8 +412,9 @@ def build_line_svg(data: dict) -> str:
   parts.append("</svg>")
   return "".join(parts)
 
-
 def render_quiz_diagram(quiz: dict) -> None:
+  import streamlit.components.v1 as components
+
   dtype = quiz.get("diagram_type", "none")
   svg_markup = ""
   if dtype in ("boxplot", "bar", "line"):
@@ -437,15 +438,21 @@ def render_quiz_diagram(quiz: dict) -> None:
     ):
       svg_markup = raw_svg
   if svg_markup:
-    ns = "http://w3.org"
-    svg_markup = svg_markup.replace('xmlns="http://w3.org"', f'xmlns="{ns}"')
+    svg_ns = "http://w3.org"
+    svg_markup = svg_markup.replace('xmlns="http://w3.org"', f'xmlns="{svg_ns}"')
     if "xmlns=" not in svg_markup:
-      svg_markup = svg_markup.replace("<svg", f'<svg xmlns="{ns}"', 1)
-    st.image(svg_markup.encode("utf-8"), use_container_width=True)
+      svg_markup = svg_markup.replace("<svg", f'<svg xmlns="{svg_ns}"', 1)
+    components.html(
+        f'<div style="display:flex;justify-content:center;padding:4px 0;">{svg_markup}</div>',
+        height=260,
+        scrolling=False,
+    )
   elif "箱ひげ図" in str(quiz.get("question", "")) or "下の図" in str(
       quiz.get("question", "")
   ):
     st.warning("この問題の図データが空でした。「あきらめてホームに戻る」か次の問題で再生成できます。")
+
+
 
 
 
