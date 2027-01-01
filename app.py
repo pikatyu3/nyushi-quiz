@@ -932,7 +932,7 @@ elif st.session_state.page == "復習リスト":
 
 elif st.session_state.page == "AI質問":
     st.subheader(f"{st.session_state.ai_name}に質問する")
-  active_quiz = st.session_state.current_quiz
+    active_quiz = st.session_state.current_quiz
   if active_quiz:
     st.caption(
         f"質問中の問題：[{active_quiz['subject']} / {active_quiz['unit']}] {active_quiz['question']}"
