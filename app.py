@@ -608,8 +608,8 @@ def render_nav(location_tag: str) -> None:
   )
   if st.session_state.nav_position == "左サイドバー":
     with st.sidebar:
-              st.subheader("メニュー")
-      for name in pages:
+            st.subheader("メニュー")
+            for name in pages:
         btn_type = "primary" if active_tab == name else "secondary"
         if st.button(
             name,
