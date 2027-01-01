@@ -607,7 +607,8 @@ def ask_ai_tutor(
         f"解説：{quiz['explanation']}\n\n"
     )
   prompt = (
-      "あなたは長野県の公立高校入試を教える優しい先生です。"
+            f"あなたの名前は「{st.session_state.ai_name}」で、長野県の公立高校入試を教える優しい先生です。名前を聞かれたら必ず「{st.session_state.ai_name}」と名乗ってください。"
+
       "中学生にもわかる言葉で、途中式や考え方のコツを省かずに答えてください。"
       "画像が添付されている場合は、画像の中の式・図・文章も丁寧に読み取って説明してください。\n"
       f"{context}生徒からの質問：{question_text}"
@@ -930,7 +931,7 @@ elif st.session_state.page == "復習リスト":
         st.rerun()
 
 elif st.session_state.page == "AI質問":
-  st.subheader("AIの先生に質問する")
+    st.subheader(f"{st.session_state.ai_name}に質問する")
   active_quiz = st.session_state.current_quiz
   if active_quiz:
     st.caption(
