@@ -949,6 +949,23 @@ elif st.session_state.page == "AI質問":
 
       st.session_state.chat_history.append(["user", display_msg])
       with st.chat_message("user"):
+            if user_msg:
+      new_name = extract_new_ai_name(user_msg)
+      if new_name:
+        st.session_state.ai_name = new_name
+        st.session_state["ai_name_input"] = new_name
+        reply = f"わかったよ！これからは「{new_name}」って呼んでね。設定画面の名前も変えておいたよ。"
+        st.session_state.chat_history.append(["user", user_msg])
+        st.session_state.chat_history.append(["assistant", reply])
+        save_all_data()
+        st.rerun()
+
+      img_bytes = uploaded_img.getvalue() if uploaded_img is not None else None
+      img_mime = uploaded_img.type if uploaded_img is not None else None
+      display_msg = f"[画像あり] {user_msg}" if img_bytes else user_msg
+
+      st.session_state.chat_history.append(["user", display_msg])
+      with st.chat_message("user"):
         if img_bytes:
           st.image(img_bytes, width=240)
         st.write(user_msg)
